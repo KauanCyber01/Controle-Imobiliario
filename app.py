@@ -1,3 +1,4 @@
+
 from flask import (
     Flask,
     render_template,
@@ -8,6 +9,8 @@ from flask import (
     abort
 )
 
+import os
+
 from datetime import datetime, date
 from decimal import Decimal, InvalidOperation
 from math import isfinite
@@ -17,6 +20,9 @@ from geopy.exc import GeocoderServiceError, GeocoderTimedOut
 
 import excel_store as db
 
+geolocalizador = Nominatim(
+    user_agent="sistema_imobiliario_flask"
+)
 
 # ==========================================
 # CONFIGURAÇÃO DO SISTEMA
@@ -24,10 +30,9 @@ import excel_store as db
 
 app = Flask(__name__)
 
-app.secret_key = "CONTROLE_IMOBILIARIO_TROQUE_POR_UMA_CHAVE_SEGURA"
-
-geolocalizador = Nominatim(
-    user_agent="controle_imobiliario_flask"
+app.secret_key = os.environ.get(
+    "SECRET_KEY",
+    "chave-temporaria-apenas-para-testes-locais"
 )
 
 
@@ -1406,9 +1411,15 @@ def pagina_nao_encontrada(error):
 # INICIALIZAÇÃO
 # ==========================================
 
-if __name__ == "__main__":
+# Inicializa a planilha ao carregar a aplicação
+db.abrir_planilha()
 
-    db.abrir_planilha()
+
+# ==========================================
+# INICIALIZAÇÃO LOCAL
+# ==========================================
+
+if __name__ == "__main__":
 
     print("=" * 45)
     print("       CONTROLE IMOBILIÁRIO")
