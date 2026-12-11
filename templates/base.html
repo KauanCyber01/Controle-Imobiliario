@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block titulo %}Controle Imobiliário{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/estilo.css') }}">
+
+    {% block head %}{% endblock %}
+</head>
+
+<body>
+
+    <div class="layout">
+
+        <!-- MENU LATERAL -->
+        <aside class="menu-lateral">
+
+            <div class="logo">
+                <h2>CONTROLE</h2>
+                <span>IMOBILIÁRIO</span>
+            </div>
+
+
+    <nav class="navegacao">
+
+        <a href="{{ url_for('index') }}">
+            <span>⌂</span>
+            Dashboard
+        </a>
+
+        <a href="{{ url_for('listar_imoveis') }}">
+            <span>⌂</span>
+            Imóveis
+        </a>
+
+        <a href="{{ url_for('listar_franquias') }}">
+            <span>▣</span>
+            Franquias
+        </a>
+
+        <a href="{{ url_for('listar_pagamentos') }}">
+            <span>▤</span>
+            Pagamentos
+        </a>
+
+        <a href="{{ url_for('pagamentos_realizados') }}">
+            <span>✓</span>
+            Pagamentos Realizados
+        </a>
+
+        <a href="{{ url_for('mapa') }}">
+            <span>◎</span>
+            Mapa de imóveis
+        </a>
+
+    </nav>
+
+
+            <div class="menu-rodape">
+                <p>Sistema de Gestão</p>
+                <small>Controle Imobiliário</small>
+            </div>
+
+        </aside>
+
+
+        <!-- CONTEÚDO PRINCIPAL -->
+        <main class="conteudo-principal">
+
+            <header class="topo">
+
+                <div>
+                    <h2>Gestão Imobiliária</h2>
+                    <p>Gerencie seus imóveis e pagamentos.</p>
+                </div>
+
+                <div class="usuario">
+                    <span>Administrador</span>
+                </div>
+
+            </header>
+
+
+            <!-- MENSAGENS DO FLASK -->
+            {% with mensagens = get_flashed_messages(with_categories=true) %}
+
+                {% if mensagens %}
+
+                    <div class="mensagens">
+
+                        {% for categoria, mensagem in mensagens %}
+
+                            <div class="mensagem {{ categoria }}">
+                                {{ mensagem }}
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                {% endif %}
+
+            {% endwith %}
+
+
+            <!-- CONTEÚDO DAS PÁGINAS -->
+            <section class="conteudo">
+
+                {% block conteudo %}
+
+                {% endblock %}
+
+            </section>
+
+
+            <!-- RODAPÉ -->
+            <footer class="rodape">
+
+                <p>
+                    © 2026 Controle Imobiliário.
+                    Todos os direitos reservados.
+                </p>
+
+            </footer>
+
+        </main>
+
+    </div>
+
+
+    <!-- SCRIPTS DAS PÁGINAS -->
+    {% block scripts %}{% endblock %}
+
+</body>
+</html>

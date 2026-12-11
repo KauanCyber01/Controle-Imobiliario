@@ -1,0 +1,403 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}
+    {% if pagamento and pagamento.ID %}
+        Editar pagamento
+    {% else %}
+        Novo pagamento
+    {% endif %}
+{% endblock %}
+
+{% block conteudo %}
+
+<div class="titulo-pagina">
+
+    <div>
+        <h1>
+            {% if pagamento and pagamento.ID %}
+                Editar pagamento
+            {% else %}
+                Cadastrar pagamento
+            {% endif %}
+        </h1>
+
+        <p>Preencha as informações financeiras do imóvel.</p>
+    </div>
+
+    <a href="{{ url_for('listar_pagamentos') }}"
+       class="botao-secundario">
+        Voltar
+    </a>
+
+</div>
+
+<div class="card">
+
+    <form method="POST">
+
+        <div class="formulario-grid">
+
+            <!-- IMÓVEL -->
+            <div class="campo campo-largo">
+
+                <label for="imovel_id">Imóvel relacionado *</label>
+
+                <select id="imovel_id" name="imovel_id" required>
+
+                    <option value="">Selecione um imóvel</option>
+
+                    {% for imovel in imoveis %}
+
+                    <option
+                        value="{{ imovel.ID }}"
+                        {% if pagamento and pagamento.Imovel_ID|string == imovel.ID|string %}
+                            selected
+                        {% endif %}>
+
+                        {{ imovel.Nome }} - {{ imovel.Cidade }}
+
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <!-- FRANQUIA -->
+            <div class="campo campo-largo">
+
+                <label for="franquia_id">Franquia relacionada</label>
+
+                <select id="franquia_id" name="franquia_id">
+
+                    <option value="">Sem franquia</option>
+
+                    {% for franquia in franquias %}
+
+                    <option
+                        value="{{ franquia.id }}"
+                        data-imovel-id="{{ franquia.imovel_id }}"
+                        {% if pagamento and pagamento.Franquia_ID|string == franquia.id|string %}
+                            selected
+                        {% endif %}>
+
+                        {{ franquia.nome }}
+
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <!-- DESCRIÇÃO -->
+            <div class="campo campo-largo">
+
+                <label for="descricao">Descrição *</label>
+
+                <input
+                    type="text"
+                    id="descricao"
+                    name="descricao"
+                    value="{{ pagamento.Descricao if pagamento else '' }}"
+                    placeholder="Ex.: Aluguel mensal"
+                    required>
+
+            </div>
+
+            <!-- TIPO -->
+            <div class="campo">
+
+                <label for="tipo">Tipo de lançamento *</label>
+
+                <select id="tipo" name="tipo" required>
+
+                    <option value="receita"
+                        {% if pagamento and pagamento.Tipo == "receita" %}
+                            selected
+                        {% endif %}>
+                        Receita
+                    </option>
+
+                    <option value="despesa"
+                        {% if not pagamento or pagamento.Tipo == "despesa" %}
+                            selected
+                        {% endif %}>
+                        Despesa
+                    </option>
+
+                </select>
+
+            </div>
+
+            <!-- VALOR -->
+            <div class="campo">
+
+                <label for="valor">Valor (R$) *</label>
+
+                <input
+                    type="text"
+                    id="valor"
+                    name="valor"
+                    inputmode="decimal"
+                    value="{{ pagamento.Valor|moeda if pagamento and pagamento.Valor else '' }}"
+                    placeholder="Ex.: 1.500,00"
+                    required>
+
+            </div>
+
+            <!-- COMPETÊNCIA -->
+            <div class="campo">
+
+                <label for="competencia">Competência *</label>
+
+                <input
+                    type="month"
+                    id="competencia"
+                    name="competencia"
+                    value="{{ pagamento.Competencia if pagamento and pagamento.Competencia else '' }}"
+                    required>
+
+            </div>
+
+            <!-- VENCIMENTO -->
+            <div class="campo">
+
+                <label for="vencimento">Data de vencimento *</label>
+
+                <input
+                    type="date"
+                    id="vencimento"
+                    name="vencimento"
+                    value="{{ pagamento.Vencimento if pagamento and pagamento.Vencimento else '' }}"
+                    required>
+
+            </div>
+
+            <!-- BENEFICIÁRIO -->
+            <div class="campo campo-largo">
+
+                <label for="beneficiario">Beneficiário</label>
+
+                <input
+                    type="text"
+                    id="beneficiario"
+                    name="beneficiario"
+                    value="{{ pagamento.Beneficiario if pagamento else '' }}"
+                    placeholder="Nome do beneficiário">
+
+            </div>
+
+            <!-- CPF/CNPJ -->
+            <div class="campo">
+
+                <label for="cpf_cnpj">CPF/CNPJ</label>
+
+                <input
+                    type="text"
+                    id="cpf_cnpj"
+                    name="cpf_cnpj"
+                    value="{{ pagamento.CPF_CNPJ if pagamento else '' }}"
+                    placeholder="CPF ou CNPJ">
+
+            </div>
+
+            <!-- BANCO -->
+            <div class="campo">
+
+                <label for="banco">Banco</label>
+
+                <input
+                    type="text"
+                    id="banco"
+                    name="banco"
+                    value="{{ pagamento.Banco if pagamento else '' }}"
+                    placeholder="Nome do banco">
+
+            </div>
+
+            <!-- AGÊNCIA -->
+            <div class="campo">
+
+                <label for="agencia">Agência</label>
+
+                <input
+                    type="text"
+                    id="agencia"
+                    name="agencia"
+                    value="{{ pagamento.Agencia if pagamento else '' }}"
+                    placeholder="Número da agência">
+
+            </div>
+
+            <!-- CONTA -->
+            <div class="campo">
+
+                <label for="conta">Conta</label>
+
+                <input
+                    type="text"
+                    id="conta"
+                    name="conta"
+                    value="{{ pagamento.Conta if pagamento else '' }}"
+                    placeholder="Número da conta">
+
+            </div>
+
+            <!-- OBSERVAÇÕES -->
+            <div class="campo campo-largo">
+
+                <label for="observacoes">Observações</label>
+
+                <textarea
+                    id="observacoes"
+                    name="observacoes"
+                    rows="3"
+                    placeholder="Informações adicionais">{{ pagamento.Observacoes if pagamento else '' }}</textarea>
+
+            </div>
+
+        </div>
+
+        <p class="texto-secundario">
+            A situação do lançamento será calculada automaticamente.
+            O agendamento e a confirmação do pagamento serão realizados
+            posteriormente na página de pagamentos.
+        </p>
+
+        <!-- BOTÕES -->
+        <div class="formulario-acoes">
+
+            <a
+                href="{{ url_for('listar_pagamentos') }}"
+                class="botao-secundario">
+                Cancelar
+            </a>
+
+            <button type="submit" class="botao">
+
+                {% if pagamento and pagamento.ID %}
+                    Salvar alterações
+                {% else %}
+                    Cadastrar pagamento
+                {% endif %}
+
+            </button>
+
+        </div>
+
+    </form>
+
+</div>
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    // =====================================
+    // FORMATAÇÃO MONETÁRIA
+    // =====================================
+
+    const campoValor = document.getElementById("valor");
+
+    function formatarMoeda(valor) {
+
+        let numero = valor.replace(/\D/g, "");
+
+        if (!numero) {
+            return "";
+        }
+
+        numero = (parseInt(numero, 10) / 100).toFixed(2);
+
+        return numero.replace(".", ",").replace(
+            /\B(?=(\d{3})+(?!\d))/g,
+            "."
+        );
+    }
+
+    campoValor.addEventListener("input", function () {
+        this.value = formatarMoeda(this.value);
+    });
+
+    if (campoValor.value) {
+        campoValor.value = formatarMoeda(campoValor.value);
+    }
+
+
+    // =====================================
+    // FILTRO DINÂMICO DE FRANQUIAS
+    // =====================================
+
+    const campoImovel = document.getElementById("imovel_id");
+    const campoFranquia = document.getElementById("franquia_id");
+
+    const opcaoInicial = campoFranquia.options[0];
+
+    function filtrarFranquias() {
+
+        const imovelSelecionado = campoImovel.value;
+
+        let totalDisponiveis = 0;
+
+        Array.from(campoFranquia.options).forEach(function (opcao, indice) {
+
+            if (indice === 0) {
+                return;
+            }
+
+            const pertenceAoImovel =
+                opcao.dataset.imovelId === imovelSelecionado;
+
+            opcao.hidden = !pertenceAoImovel;
+            opcao.disabled = !pertenceAoImovel;
+
+            if (pertenceAoImovel) {
+                totalDisponiveis++;
+            }
+
+        });
+
+        // Verifica se a franquia selecionada pertence ao imóvel.
+        const opcaoSelecionada =
+            campoFranquia.options[campoFranquia.selectedIndex];
+
+        if (
+            opcaoSelecionada &&
+            campoFranquia.value &&
+            (opcaoSelecionada.disabled || opcaoSelecionada.hidden)
+        ) {
+            campoFranquia.value = "";
+        }
+
+        // Atualiza o texto da primeira opção.
+        if (!imovelSelecionado) {
+
+            opcaoInicial.textContent = "Selecione um imóvel primeiro";
+
+        } else if (totalDisponiveis === 0) {
+
+            opcaoInicial.textContent =
+                "Nenhuma franquia vinculada a este imóvel";
+
+        } else {
+
+            opcaoInicial.textContent = "Sem franquia";
+
+        }
+
+    }
+
+    campoImovel.addEventListener("change", filtrarFranquias);
+
+    // Executa ao abrir a página, inclusive durante a edição.
+    filtrarFranquias();
+
+});
+
+</script>
+
+{% endblock %}

@@ -1,0 +1,233 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}
+    {% if franquia and franquia.ID %}
+        Editar franquia
+    {% else %}
+        Nova franquia
+    {% endif %}
+{% endblock %}
+
+{% block conteudo %}
+
+<div class="titulo-pagina">
+
+    <div>
+        <h1>
+            {% if franquia and franquia.ID %}
+                Editar franquia
+            {% else %}
+                Nova franquia
+            {% endif %}
+        </h1>
+
+        <p>Cadastre e gerencie os dados da franquia.</p>
+    </div>
+
+    <a href="{{ url_for('listar_franquias') }}"
+       class="botao-secundario">
+        Voltar
+    </a>
+
+</div>
+
+<div class="card">
+
+    <form method="POST">
+
+        <div class="formulario-grid">
+
+            <!-- NOME -->
+            <div class="campo">
+
+                <label for="nome">Nome da franquia *</label>
+
+                <input
+                    type="text"
+                    id="nome"
+                    name="nome"
+                    value="{{ franquia.Nome if franquia else '' }}"
+                    placeholder="Digite o nome da franquia"
+                    required>
+
+            </div>
+
+            <!-- CNPJ -->
+            <div class="campo">
+
+                <label for="cnpj">CNPJ</label>
+
+                <input
+                    type="text"
+                    id="cnpj"
+                    name="cnpj"
+                    value="{{ franquia.CNPJ if franquia else '' }}"
+                    placeholder="00.000.000/0000-00">
+
+            </div>
+
+            <!-- RESPONSÁVEL -->
+            <div class="campo">
+
+                <label for="responsavel">Responsável</label>
+
+                <input
+                    type="text"
+                    id="responsavel"
+                    name="responsavel"
+                    value="{{ franquia.Responsavel if franquia else '' }}"
+                    placeholder="Nome do responsável">
+
+            </div>
+
+            <!-- TELEFONE -->
+            <div class="campo">
+
+                <label for="telefone">Telefone</label>
+
+                <input
+                    type="text"
+                    id="telefone"
+                    name="telefone"
+                    value="{{ franquia.Telefone if franquia else '' }}"
+                    placeholder="(00) 00000-0000">
+
+            </div>
+
+            <!-- E-MAIL -->
+            <div class="campo">
+
+                <label for="email">E-mail</label>
+
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    value="{{ franquia.Email if franquia else '' }}"
+                    placeholder="contato@franquia.com.br">
+
+            </div>
+
+            <!-- STATUS -->
+            <div class="campo">
+
+                <label for="status">Status</label>
+
+                <select id="status" name="status">
+
+                    <option value="Ativo"
+                        {% if not franquia or franquia.Status == 'Ativo' %}
+                            selected
+                        {% endif %}>
+                        Ativo
+                    </option>
+
+                    <option value="Inativo"
+                        {% if franquia and franquia.Status == 'Inativo' %}
+                            selected
+                        {% endif %}>
+                        Inativo
+                    </option>
+
+                </select>
+
+            </div>
+
+            <!-- ENDEREÇO -->
+            <div class="campo campo-completo">
+
+                <label for="endereco">Endereço</label>
+
+                <input
+                    type="text"
+                    id="endereco"
+                    name="endereco"
+                    value="{{ franquia.Endereco if franquia else '' }}"
+                    placeholder="Rua, avenida, número...">
+
+            </div>
+
+            <!-- CIDADE -->
+            <div class="campo">
+
+                <label for="cidade">Cidade</label>
+
+                <input
+                    type="text"
+                    id="cidade"
+                    name="cidade"
+                    value="{{ franquia.Cidade if franquia else '' }}">
+
+            </div>
+
+            <!-- ESTADO -->
+            <div class="campo">
+
+                <label for="estado">Estado</label>
+
+                <input
+                    type="text"
+                    id="estado"
+                    name="estado"
+                    maxlength="2"
+                    value="{{ franquia.Estado if franquia else '' }}"
+                    placeholder="SP">
+
+            </div>
+
+            <!-- CEP -->
+            <div class="campo">
+
+                <label for="cep">CEP</label>
+
+                <input
+                    type="text"
+                    id="cep"
+                    name="cep"
+                    value="{{ franquia.CEP if franquia else '' }}"
+                    placeholder="00000-000">
+
+            </div>
+
+            <!-- OBSERVAÇÕES -->
+            <div class="campo campo-completo">
+
+                <label for="observacoes">Observações</label>
+
+                <textarea
+                    id="observacoes"
+                    name="observacoes"
+                    rows="4"
+                    placeholder="Informações adicionais sobre a franquia...">{{ franquia.Observacoes if franquia else '' }}</textarea>
+
+            </div>
+
+        </div>
+
+        <!-- BOTÕES -->
+        <div class="acoes formulario-acoes">
+
+            <button type="submit" class="botao">
+
+                {% if franquia and franquia.ID %}
+                    Salvar alterações
+                {% else %}
+                    Cadastrar franquia
+                {% endif %}
+
+            </button>
+
+            <a
+                href="{{ url_for('listar_franquias') }}"
+                class="botao-secundario">
+                Cancelar
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

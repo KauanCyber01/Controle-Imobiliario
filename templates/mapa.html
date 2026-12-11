@@ -1,0 +1,75 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}
+Mapa de Imóveis
+{% endblock %}
+
+{% block head %}
+
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
+
+{% endblock %}
+
+{% block conteudo %}
+
+<div class="titulo-pagina">
+
+    <div>
+        <h1>Mapa de Imóveis</h1>
+        <p>Localização geográfica dos imóveis cadastrados.</p>
+    </div>
+
+    <a class="botao" href="{{ url_for('novo_imovel') }}">
+        + Novo imóvel
+    </a>
+
+</div>
+
+<div class="card">
+
+    <div class="mapa-cabecalho">
+
+        <strong>Localização dos imóveis</strong>
+
+        <span>
+            {{ pontos|length }} imóveis mapeados
+        </span>
+
+    </div>
+
+    <div id="mapa"></div>
+
+    {% if not pontos %}
+
+        <p class="aviso">
+            Não existem imóveis com coordenadas cadastradas.
+            Informe latitude e longitude no cadastro.
+        </p>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script id="dados-mapa" type="application/json">
+    {{ pontos|tojson }}
+</script>
+
+<script>
+    window.imoveisMapa = JSON.parse(
+        document.getElementById("dados-mapa").textContent
+    );
+</script>
+
+<script src="{{ url_for('static', filename='js/mapa.js') }}"></script>
+
+{% endblock %}

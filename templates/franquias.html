@@ -1,0 +1,155 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}Franquias | Controle Imobiliário{% endblock %}
+
+{% block conteudo %}
+
+<div class="titulo-pagina">
+
+    <div>
+        <h1>Franquias</h1>
+        <p>Gerencie suas franquias e seus imóveis vinculados.</p>
+    </div>
+
+    <a href="{{ url_for('nova_franquia') }}" class="botao">
+        + Nova franquia
+    </a>
+
+</div>
+
+
+<div class="card">
+
+    <div class="card-cabecalho">
+
+        <div>
+            <h2>Franquias cadastradas</h2>
+            <p>Consulte e gerencie suas unidades.</p>
+        </div>
+
+        <span>
+            Total: {{ franquias|length }}
+        </span>
+
+    </div>
+
+
+    {% if franquias %}
+
+    <div class="tabela-responsiva">
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>ID</th>
+                    <th>Franquia</th>
+                    <th>CNPJ</th>
+                    <th>Responsável</th>
+                    <th>Telefone</th>
+                    <th>Imóveis vinculados</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for franquia in franquias %}
+
+                <tr>
+
+                    <td>{{ franquia.ID }}</td>
+
+                    <td>
+                        <strong>
+                            {{ franquia.Nome or "Sem identificação" }}
+                        </strong>
+                    </td>
+
+                    <td>{{ franquia.CNPJ or "-" }}</td>
+
+                    <td>{{ franquia.Responsavel or "-" }}</td>
+
+                    <td>{{ franquia.Telefone or "-" }}</td>
+
+                    <td>
+                        {{ franquia.total_imoveis|default(0) }}
+                    </td>
+
+                    <td>
+
+                        {% if franquia.Status == "Ativo" %}
+
+                            <span class="status status-pago">
+                                Ativo
+                            </span>
+
+                        {% else %}
+
+                            <span class="status status-pendente">
+                                Inativo
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td class="acoes">
+
+                        <a
+                            href="{{ url_for('editar_franquia', id=franquia.ID) }}"
+                            class="botao-secundario">
+                            Editar
+                        </a>
+
+                        <form
+                            action="{{ url_for('excluir_franquia', id=franquia.ID) }}"
+                            method="POST"
+                            onsubmit="return confirm('Deseja realmente excluir esta franquia?');">
+
+                            <button
+                                type="submit"
+                                class="botao-excluir">
+                                Excluir
+                            </button>
+
+                        </form>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <div class="estado-vazio">
+
+        <h3>Nenhuma franquia cadastrada</h3>
+
+        <p>
+            Cadastre sua primeira franquia para começar a organizar
+            os vínculos com seus imóveis.
+        </p>
+
+        <a href="{{ url_for('nova_franquia') }}" class="botao">
+            Cadastrar primeira franquia
+        </a>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

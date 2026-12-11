@@ -1,0 +1,195 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}Dashboard | Controle Imobiliário{% endblock %}
+
+{% block conteudo %}
+
+<div class="titulo-pagina">
+
+    <div>
+        <h1>Dashboard</h1>
+        <p>Visão geral dos seus imóveis e movimentações financeiras.</p>
+    </div>
+
+    <a href="{{ url_for('novo_imovel') }}" class="botao">
+        + Novo imóvel
+    </a>
+
+</div>
+
+
+<!-- INDICADORES -->
+<div class="indicadores">
+
+    <div class="card-indicador">
+
+        <div class="indicador-icone">⌂</div>
+
+        <div>
+            <span>Total de imóveis</span>
+
+            <h2>
+                {{ total_imoveis|default(0) }}
+            </h2>
+        </div>
+
+    </div>
+
+
+    <div class="card-indicador">
+
+        <div class="indicador-icone">✓</div>
+
+        <div>
+            <span>Pagamentos recebidos</span>
+
+            <h2>
+                {{ total_recebido|default(0)|moeda }}
+            </h2>
+        </div>
+
+    </div>
+
+
+    <div class="card-indicador">
+
+        <div class="indicador-icone">!</div>
+
+        <div>
+            <span>Pagamentos pendentes</span>
+
+            <h2>
+                {{ total_pendente|default(0)|moeda }}
+            </h2>
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- IMÓVEIS CADASTRADOS -->
+<div class="card">
+
+    <div class="card-cabecalho">
+
+        <div>
+            <h2>Imóveis cadastrados</h2>
+            <p>Resumo dos imóveis registrados no sistema.</p>
+        </div>
+
+        <a href="{{ url_for('listar_imoveis') }}">
+            Ver todos
+        </a>
+
+    </div>
+
+
+    {% if imoveis %}
+
+    <div class="tabela-responsiva">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Imóvel</th>
+                    <th>Endereço</th>
+                    <th>Cidade</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for imovel in imoveis %}
+
+                <tr>
+
+                    <td>{{ imovel.ID }}</td>
+
+                    <td>
+                        {{ imovel.Nome or "Sem identificação" }}
+                    </td>
+
+                    <td>
+                        {{ imovel.Endereco or "-" }}
+                    </td>
+
+                    <td>
+                        {{ imovel.Cidade or "-" }}
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <div class="estado-vazio">
+
+        <h3>Nenhum imóvel cadastrado</h3>
+
+        <p>
+            Comece adicionando seu primeiro imóvel ao sistema.
+        </p>
+
+        <a href="{{ url_for('novo_imovel') }}" class="botao">
+            Cadastrar primeiro imóvel
+        </a>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+
+<!-- ACESSOS RÁPIDOS -->
+<div class="atalhos">
+
+    <a href="{{ url_for('novo_imovel') }}" class="card-atalho">
+
+        <span>＋</span>
+
+        <div>
+            <h3>Novo imóvel</h3>
+            <p>Adicionar imóvel ao sistema.</p>
+        </div>
+
+    </a>
+
+
+    <a href="{{ url_for('listar_pagamentos') }}" class="card-atalho">
+
+        <span>R$</span>
+
+        <div>
+            <h3>Pagamentos</h3>
+            <p>Consultar movimentações financeiras.</p>
+        </div>
+
+    </a>
+
+
+    <a href="{{ url_for('mapa') }}" class="card-atalho">
+
+        <span>◎</span>
+
+        <div>
+            <h3>Mapa de imóveis</h3>
+            <p>Visualizar localização dos imóveis.</p>
+        </div>
+
+    </a>
+
+</div>
+
+{% endblock %}

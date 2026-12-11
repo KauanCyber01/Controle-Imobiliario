@@ -1,0 +1,389 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}
+    {% if somente_realizados|default(false) %}
+        Pagamentos Realizados | Controle Imobiliário
+    {% else %}
+        Pagamentos | Controle Imobiliário
+    {% endif %}
+{% endblock %}
+
+{% block conteudo %}
+
+{% if somente_realizados|default(false) %}
+    {% set rota_filtros = url_for('pagamentos_realizados') %}
+{% else %}
+    {% set rota_filtros = url_for('listar_pagamentos') %}
+{% endif %}
+
+<div class="titulo-pagina">
+
+    <div>
+        <h1>
+            {% if somente_realizados|default(false) %}
+                Pagamentos Realizados
+            {% else %}
+                Pagamentos
+            {% endif %}
+        </h1>
+
+        <p>
+            {% if somente_realizados|default(false) %}
+                Consulte os pagamentos efetivamente confirmados.
+            {% else %}
+                Controle os recebimentos e as pendências financeiras.
+            {% endif %}
+        </p>
+    </div>
+
+    <a href="{{ url_for('novo_pagamento') }}" class="botao">
+        + Novo pagamento
+    </a>
+
+</div>
+
+
+<!-- INDICADORES FINANCEIROS -->
+
+<div class="indicadores">
+
+    <div class="card-indicador">
+
+        <div class="indicador-icone">R$</div>
+
+        <div>
+            <span>
+                {% if somente_realizados|default(false) %}
+                    Total realizado
+                {% else %}
+                    Pagamentos realizados
+                {% endif %}
+            </span>
+
+            <h2>{{ total_recebido|default(0)|moeda }}</h2>
+        </div>
+
+    </div>
+
+    {% if not somente_realizados|default(false) %}
+
+    <div class="card-indicador">
+
+        <div class="indicador-icone">!</div>
+
+        <div>
+            <span>Total pendente</span>
+
+            <h2>{{ total_pendente|default(0)|moeda }}</h2>
+        </div>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+
+<!-- FILTROS -->
+
+<div class="card">
+
+    <div class="card-cabecalho">
+
+        <div>
+            <h2>Filtros</h2>
+            <p>Selecione o imóvel e o período desejado.</p>
+        </div>
+
+    </div>
+
+    <form method="GET" action="{{ rota_filtros }}">
+
+        <div class="formulario-grid">
+
+            <div class="campo">
+
+                <label for="imovel_id">Imóvel</label>
+
+                <select name="imovel_id" id="imovel_id">
+
+                    <option value="">Todos os imóveis</option>
+
+                    {% for imovel in imoveis %}
+
+                    <option
+                        value="{{ imovel.ID }}"
+                        {% if filtro_imovel|string == imovel.ID|string %}
+                            selected
+                        {% endif %}>
+                        {{ imovel.Nome }}
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <div class="campo">
+
+                <label for="competencia">Competência</label>
+
+                <input
+                    type="month"
+                    name="competencia"
+                    id="competencia"
+                    value="{{ filtro_competencia or '' }}">
+
+            </div>
+
+        </div>
+
+        <div class="formulario-acoes">
+
+            <button type="submit" class="botao">
+                Filtrar
+            </button>
+
+            <a href="{{ rota_filtros }}" class="botao-secundario">
+                Limpar filtros
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+
+<!-- TABELA DE PAGAMENTOS -->
+
+<div class="card">
+
+    <div class="card-cabecalho">
+
+        <div>
+
+            <h2>
+                {% if somente_realizados|default(false) %}
+                    Histórico de pagamentos realizados
+                {% else %}
+                    Histórico de pagamentos
+                {% endif %}
+            </h2>
+
+            <p>
+                {% if somente_realizados|default(false) %}
+                    Lançamentos com pagamento confirmado.
+                {% else %}
+                    Todos os registros financeiros.
+                {% endif %}
+            </p>
+
+        </div>
+
+        <span>
+            {{ pagamentos|length }} registros
+        </span>
+
+    </div>
+
+
+    {% if pagamentos %}
+
+    <div class="tabela-responsiva">
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>ID</th>
+                    <th>Imóvel</th>
+                    <th>Descrição</th>
+                    <th>Valor</th>
+                    <th>Competência</th>
+                    <th>Vencimento</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for pagamento in pagamentos %}
+
+                <tr>
+
+                    <td>{{ pagamento.ID }}</td>
+
+                    <td>
+                        {{ pagamento.nome_imovel or "-" }}
+                    </td>
+
+                    <td>
+                        {{ pagamento.Descricao or "-" }}
+                    </td>
+
+                    <td>
+                        {{ pagamento.Valor|default(0)|moeda }}
+                    </td>
+
+                    <td>
+                        {{ pagamento.Competencia or "-" }}
+                    </td>
+
+                    <td>
+                        {% if pagamento.Vencimento %}
+                            {{ pagamento.Vencimento[8:10] }}/{{ pagamento.Vencimento[5:7] }}/{{ pagamento.Vencimento[0:4] }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </td>
+
+                    <!-- STATUS -->
+
+                    <td>
+
+                        {% if pagamento.Status == "Pago" %}
+
+                            <span class="status status-pago">
+                                Pago
+                            </span>
+
+                        {% elif pagamento.Status == "Agendado" %}
+
+                            <span class="status status-agendado">
+                                Agendado
+                            </span>
+
+                        {% elif pagamento.Status == "Atrasado" %}
+
+                            <span class="status status-atrasado">
+                                Atrasado
+                            </span>
+
+                        {% else %}
+
+                            <span class="status status-pendente">
+                                Pendente
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <!-- AÇÕES -->
+
+                    <td class="acoes">
+
+                        {% if not somente_realizados|default(false) %}
+
+                            <a
+                                href="{{ url_for('editar_pagamento', id=pagamento.ID) }}"
+                                class="botao-secundario">
+                                Editar
+                            </a>
+
+                            {% if pagamento.Status == "Pendente" %}
+
+                                <form
+                                    action="{{ url_for('agendar_pagamento', id=pagamento.ID, imovel_id=filtro_imovel, competencia=filtro_competencia) }}"
+                                    method="POST"
+                                    onsubmit="return confirm('Confirma o agendamento deste pagamento?');">
+
+                                    <button
+                                        type="submit"
+                                        class="botao-secundario">
+                                        Agendar
+                                    </button>
+
+                                </form>
+
+                            {% endif %}
+
+                            {% if pagamento.Status != "Pago" %}
+
+                                <form
+                                    action="{{ url_for('marcar_pagamento_pago', id=pagamento.ID, imovel_id=filtro_imovel, competencia=filtro_competencia) }}"
+                                    method="POST"
+                                    onsubmit="return confirm('Confirma que este pagamento foi efetivamente realizado?');">
+
+                                    <button
+                                        type="submit"
+                                        class="botao">
+                                        Confirmar pagamento
+                                    </button>
+
+                                </form>
+
+                            {% endif %}
+
+                            <form
+                                action="{{ url_for('excluir_pagamento', id=pagamento.ID) }}"
+                                method="POST"
+                                onsubmit="return confirm('Deseja realmente excluir este lançamento?');">
+
+                                <button
+                                    type="submit"
+                                    class="botao-excluir">
+                                    Excluir
+                                </button>
+
+                            </form>
+
+                        {% else %}
+
+                            <span class="texto-secundario">
+                                Pagamento confirmado
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <div class="estado-vazio">
+
+        {% if somente_realizados|default(false) %}
+
+            <h3>Nenhum pagamento realizado</h3>
+
+            <p>
+                Não existem pagamentos confirmados para os filtros selecionados.
+            </p>
+
+        {% else %}
+
+            <h3>Nenhum pagamento registrado</h3>
+
+            <p>
+                Adicione seu primeiro registro financeiro.
+            </p>
+
+            <a href="{{ url_for('novo_pagamento') }}" class="botao">
+                Cadastrar pagamento
+            </a>
+
+        {% endif %}
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

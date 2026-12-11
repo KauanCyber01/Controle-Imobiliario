@@ -1,0 +1,96 @@
+
+{% extends "base.html" %}
+
+{% block title %}Vincular Franquias{% endblock %}
+
+{% block content %}
+
+<div class="titulo-pagina">
+    <div>
+        <h1>Franquias do Imóvel</h1>
+        <p>Selecione as franquias que estarão vinculadas a este imóvel.</p>
+    </div>
+
+    <a href="{{ url_for('listar_imoveis') }}" class="botao-secundario">
+        Voltar aos Imóveis
+    </a>
+</div>
+
+<div class="card">
+
+    <div class="card-cabecalho">
+        <h2>{{ imovel.nome }}</h2>
+        <p>Selecione uma ou mais franquias para este imóvel.</p>
+    </div>
+
+    <form method="POST">
+
+        {% if franquias %}
+
+            <div class="lista-franquias">
+
+                {% for franquia in franquias %}
+
+                    {% if franquia.status == 'Ativo' %}
+
+                        <label class="item-franquia">
+
+                            <input
+                                type="checkbox"
+                                name="franquias"
+                                value="{{ franquia.id }}"
+                                {% if franquia.id in vinculadas %}
+                                    checked
+                                {% endif %}
+                            >
+
+                            <div class="dados-franquia">
+                                <strong>{{ franquia.nome }}</strong>
+
+                                {% if franquia.cnpj %}
+                                    <span>CNPJ: {{ franquia.cnpj }}</span>
+                                {% endif %}
+
+                                {% if franquia.responsavel %}
+                                    <span>Responsável: {{ franquia.responsavel }}</span>
+                                {% endif %}
+                            </div>
+
+                        </label>
+
+                    {% endif %}
+
+                {% endfor %}
+
+            </div>
+
+            <div class="acoes formulario-acoes">
+
+                <button type="submit" class="botao">
+                    Salvar Vinculações
+                </button>
+
+                <a href="{{ url_for('listar_imoveis') }}" class="botao-secundario">
+                    Cancelar
+                </a>
+
+            </div>
+
+        {% else %}
+
+            <div class="estado-vazio">
+                <h3>Nenhuma franquia cadastrada</h3>
+                <p>Cadastre uma franquia antes de realizar a vinculação.</p>
+
+                <a href="{{ url_for('nova_franquia') }}" class="botao">
+                    Cadastrar Franquia
+                </a>
+            </div>
+
+        {% endif %}
+
+    </form>
+
+</div>
+
+{% endblock %}
