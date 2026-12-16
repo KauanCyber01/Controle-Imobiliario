@@ -6,12 +6,13 @@ from flask import (
     redirect,
     url_for,
     flash,
-    abort
+    abort,
+    jsonify
 )
 
 import os
 
-from datetime import datetime, date
+from datetime import datetime, date, timedelta, time, timezone
 from decimal import Decimal, InvalidOperation
 from math import isfinite
 
@@ -59,6 +60,7 @@ def dinheiro(valor):
         return 0.0
 
 
+
 def data_iso(valor):
     """Converte datas do Excel ou formulários para YYYY-MM-DD."""
 
@@ -75,11 +77,157 @@ def data_iso(valor):
 
     for formato in ("%Y-%m-%d", "%d/%m/%Y"):
         try:
-            return datetime.strptime(texto[:10], formato).date().isoformat()
+            return datetime.strptime(
+                texto[:10], formato
+            ).date().isoformat()
         except ValueError:
             continue
 
     return ""
+
+
+def calcular_pascoa(ano):
+    """Calcula a data do domingo de Páscoa."""
+
+    a = ano % 19
+    b = ano // 100
+    c = ano % 100
+    d = b // 4
+    e = b % 4
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i = c // 4
+    k = c % 4
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+
+    mes = (h + l - 7 * m + 114) // 31
+    dia = ((h + l - 7 * m + 114) % 31) + 1
+
+    return date(ano, mes, dia)
+
+
+def feriados_nacionais(ano):
+    """Retorna os feriados nacionais considerados pelo sistema."""
+
+    feriados = {
+        date(ano, 1, 1),
+        date(ano, 4, 21),
+        date(ano, 5, 1),
+        date(ano, 9, 7),
+        date(ano, 10, 12),
+        date(ano, 11, 2),
+        date(ano, 11, 15),
+        date(ano, 11, 20),
+        date(ano, 12, 25)
+    }
+
+    # Sexta-feira Santa.
+    pascoa = calcular_pascoa(ano)
+    feriados.add(pascoa - timedelta(days=2))
+
+    return feriados
+
+
+def calcular_prazo_fluxo(vencimento):
+    """
+    Calcula o prazo de encaminhamento:
+    dois dias úteis antes do vencimento, às 09h.
+    """
+
+    vencimento = data_iso(vencimento)
+
+    if not vencimento:
+        return None
+
+    data_vencimento = date.fromisoformat(vencimento)
+
+    data_limite = data_vencimento
+    dias_uteis = 0
+
+    while dias_uteis < 2:
+
+        data_limite -= timedelta(days=1)
+
+        feriados = feriados_nacionais(data_limite.year)
+
+        if (
+            data_limite.weekday() < 5
+            and data_limite not in feriados
+        ):
+            dias_uteis += 1
+
+    horario_brasilia = timezone(timedelta(hours=-3))
+
+    return datetime.combine(
+        data_limite,
+        time(9, 0),
+        tzinfo=horario_brasilia
+    )
+
+
+def montar_alertas_fluxo():
+    """Monta os avisos de prazo dos pagamentos não realizados."""
+
+    pagamentos = db.ler_dados("Pagamentos")
+    imoveis = db.ler_dados("Imoveis")
+
+    imoveis_por_id = {
+        str(imovel.get("id")): imovel
+        for imovel in imoveis
+    }
+
+    horario_brasilia = timezone(timedelta(hours=-3))
+    agora = datetime.now(horario_brasilia)
+
+    alertas = []
+
+    for pagamento in pagamentos:
+
+        # Pagamentos realizados não precisam de aviso.
+        if data_iso(pagamento.get("data_pagamento")):
+            continue
+
+        vencimento = data_iso(
+            pagamento.get("vencimento")
+            or pagamento.get("data")
+        )
+
+        if not vencimento:
+            continue
+
+        prazo = calcular_prazo_fluxo(vencimento)
+
+        if not prazo:
+            continue
+
+        imovel = imoveis_por_id.get(
+            str(pagamento.get("imovel_id")),
+            {}
+        )
+
+        if agora >= prazo:
+            situacao = "Prazo encerrado"
+        else:
+            situacao = "Dentro do prazo"
+
+        alertas.append({
+            "descricao": pagamento.get("descricao") or "Título sem descrição",
+            "imovel": imovel.get("nome", "Imóvel não identificado"),
+            "vencimento": datetime.strptime(
+                vencimento, "%Y-%m-%d"
+            ).strftime("%d/%m/%Y"),
+            "prazo": prazo.strftime("%d/%m/%Y às %Hh"),
+            "situacao": situacao,
+            "valor": dinheiro(pagamento.get("valor")),
+            "prazo_ordenacao": prazo
+        })
+
+    # Mostra primeiro os prazos mais próximos.
+    alertas.sort(key=lambda item: item["prazo_ordenacao"])
+
+    return alertas
 
 
 def competencia_valida(valor):
@@ -153,6 +301,7 @@ def registro_visual(registro):
         "Latitude": "latitude",
         "Longitude": "longitude",
         "Proprietario": "proprietario",
+        "Email_Proprietario": "email_proprietario",
         "Status": "status",
         "Observacoes": "observacoes",
         "Descricao": "descricao",
@@ -254,6 +403,7 @@ def obter_dados_imovel():
         "latitude": request.form.get("latitude", "").strip(),
         "longitude": request.form.get("longitude", "").strip(),
         "proprietario": request.form.get("proprietario", ""),
+        "email_proprietario": request.form.get("email_proprietario", "").strip(),
         "status": request.form.get("status", "Ativo"),
         "observacoes": request.form.get("observacoes", ""),
         "descricao": request.form.get("descricao", "")
@@ -489,6 +639,7 @@ def calcular_dashboard():
 # PÁGINA INICIAL
 # ==========================================
 
+
 @app.route("/")
 def inicio():
 
@@ -499,13 +650,109 @@ def inicio():
         for i in db.ler_dados("Imoveis")
     ]
 
+    # Calcula os avisos dos prazos de encaminhamento.
+    alertas_fluxo = montar_alertas_fluxo()
+
     return render_template(
         "index.html",
         indicadores=indicadores,
         total_imoveis=indicadores["total_imoveis"],
         total_recebido=indicadores["total_recebido"],
         total_pendente=indicadores["total_pendente"],
-        imoveis=imoveis
+        imoveis=imoveis,
+        alertas_fluxo=alertas_fluxo
+    )
+
+# ==========================================
+# SOLICITAR BOLETO OU RECIBO
+# ==========================================
+
+
+@app.route("/solicitar-boleto-recibo", methods=["GET", "POST"])
+def solicitar_boleto_recibo():
+
+    imoveis = db.ler_dados("Imoveis")
+
+    destinatarios = []
+
+    for imovel in imoveis:
+
+        email = str(
+            imovel.get("email_proprietario", "")
+        ).strip()
+
+        if not email:
+            continue
+
+        destinatarios.append({
+            "id": imovel.get("id"),
+            "nome": imovel.get("nome", ""),
+            "proprietario": imovel.get("proprietario", ""),
+            "email": email
+        })
+
+    if request.method == "POST":
+
+        ids_selecionados = request.form.getlist("destinatarios")
+
+        tipo = request.form.get("tipo_solicitacao", "")
+        assunto = request.form.get("assunto", "").strip()
+        mensagem = request.form.get("mensagem", "").strip()
+
+        if not ids_selecionados:
+            flash("Selecione pelo menos um proprietário.", "erro")
+
+        elif tipo not in ("boleto", "recibo"):
+            flash("Selecione um tipo de solicitação válido.", "erro")
+
+        elif not assunto or not mensagem:
+            flash("Preencha o assunto e a mensagem.", "erro")
+
+        else:
+
+            selecionados = [
+                destinatario
+                for destinatario in destinatarios
+                if str(destinatario["id"]) in ids_selecionados
+            ]
+
+            if not selecionados:
+                flash("Nenhum destinatário válido foi selecionado.", "erro")
+
+            else:
+
+                print("\n" + "=" * 60)
+                print("SIMULAÇÃO DE ENVIO DE E-MAIL")
+                print("=" * 60)
+
+                for destinatario in selecionados:
+
+                    print("\nDESTINATÁRIO:")
+                    print(destinatario["proprietario"])
+                    print(destinatario["email"])
+
+                    print("\nIMÓVEL:")
+                    print(destinatario["nome"])
+
+                    print("\nASSUNTO:")
+                    print(assunto)
+
+                    print("\nMENSAGEM:")
+                    print(mensagem)
+
+                    print("-" * 60)
+
+                flash(
+                    f"Simulação concluída! {len(selecionados)} "
+                    "solicitação(ões) preparada(s). Nenhum e-mail real foi enviado.",
+                    "sucesso"
+                )
+
+        return redirect(url_for("solicitar_boleto_recibo"))
+
+    return render_template(
+        "solicitar_boleto_recibo.html",
+        destinatarios=destinatarios
     )
 
 
@@ -1033,11 +1280,47 @@ def excluir_pagamento(id):
 # MAPA DOS IMÓVEIS
 # ==========================================
 
+
 @app.route("/mapa")
 def mapa():
 
+    # Carrega os dados do sistema.
     imoveis = db.ler_dados("Imoveis")
+    franquias = db.ler_dados("Franquias")
+    vinculos = db.ler_dados("Imovel_Franquia")
+    pagamentos = db.ler_dados("Pagamentos")
+
     pontos = []
+    franquias_pontos = []
+
+    # Identifica as combinações de franquia e imóvel
+    # que possuem pelo menos um pagamento associado.
+    franquias_com_pagamentos = {
+        (
+            str(p.get("franquia_id")).strip(),
+            str(p.get("imovel_id")).strip()
+        )
+        for p in pagamentos
+        if str(p.get("franquia_id") or "").strip()
+        and str(p.get("imovel_id") or "").strip()
+    }
+
+    # Organiza os imóveis pelo ID.
+    imoveis_por_id = {
+        str(imovel.get("id")): imovel
+        for imovel in imoveis
+    }
+
+    # Organiza as franquias ativas pelo ID.
+    franquias_por_id = {
+        str(franquia.get("id")): franquia
+        for franquia in franquias
+        if str(franquia.get("status", "Ativo")).strip().lower() == "ativo"
+    }
+
+    # ==========================================
+    # MARCADORES DOS IMÓVEIS
+    # ==========================================
 
     for imovel in imoveis:
 
@@ -1074,9 +1357,69 @@ def mapa():
         except (ValueError, TypeError):
             continue
 
+    # ==========================================
+    # MARCADORES DAS FRANQUIAS
+    # ==========================================
+
+    for vinculo in vinculos:
+
+        # Considera somente vínculos ativos.
+        if str(vinculo.get("status", "Ativo")).strip().lower() != "ativo":
+            continue
+
+        # Identifica a franquia e o imóvel.
+        franquia_id = str(vinculo.get("franquia_id")).strip()
+        imovel_id = str(vinculo.get("imovel_id")).strip()
+
+        franquia = franquias_por_id.get(franquia_id)
+        imovel = imoveis_por_id.get(imovel_id)
+
+        if not franquia or not imovel:
+            continue
+
+        # Só exibe a casinha quando existe pagamento
+        # associado àquela franquia e àquele imóvel.
+        chave = (franquia_id, imovel_id)
+
+        if chave not in franquias_com_pagamentos:
+            continue
+
+        try:
+            latitude = float(
+                str(imovel.get("latitude") or "0").replace(",", ".")
+            )
+
+            longitude = float(
+                str(imovel.get("longitude") or "0").replace(",", ".")
+            )
+
+            if (
+                not isfinite(latitude)
+                or not isfinite(longitude)
+                or not -90 <= latitude <= 90
+                or not -180 <= longitude <= 180
+                or (latitude == 0 and longitude == 0)
+            ):
+                continue
+
+            franquias_pontos.append({
+                "id": franquia.get("id"),
+                "nome": franquia.get("nome", ""),
+                "cnpj": franquia.get("cnpj", ""),
+                "responsavel": franquia.get("responsavel", ""),
+                "imovel_id": imovel.get("id"),
+                "imovel_nome": imovel.get("nome", ""),
+                "latitude": latitude,
+                "longitude": longitude
+            })
+
+        except (ValueError, TypeError):
+            continue
+
     return render_template(
         "mapa.html",
-        pontos=pontos
+        pontos=pontos,
+        franquias_pontos=franquias_pontos
     )
 
 
@@ -1117,6 +1460,70 @@ def obter_franquia_valida(identificador):
 
     return franquia
 
+@app.route("/api/franquias/<id>/pagamentos")
+def consultar_pagamentos_franquia(id):
+
+    # Confirma que a franquia existe.
+    franquia = obter_franquia_valida(id)
+
+    # Recebe os filtros enviados pelo navegador.
+    competencia = request.args.get("competencia", "").strip()
+    imovel_id = request.args.get("imovel_id", "").strip()
+
+    # Carrega os dados necessários.
+    pagamentos = db.ler_dados("Pagamentos")
+    imoveis = db.ler_dados("Imoveis")
+
+    # Organiza os imóveis pelo ID.
+    imoveis_por_id = {
+        str(imovel.get("id")): imovel
+        for imovel in imoveis
+    }
+
+    resultado = []
+
+    for pagamento in pagamentos:
+
+        # Considera somente os pagamentos desta franquia.
+        if str(pagamento.get("franquia_id")) != str(id):
+            continue
+
+        # Filtra por competência, quando informada.
+        if competencia and str(pagamento.get("competencia", "")) != competencia:
+            continue
+
+        # Filtra por imóvel, quando informado.
+        if imovel_id and str(pagamento.get("imovel_id")) != imovel_id:
+            continue
+
+        imovel = imoveis_por_id.get(
+            str(pagamento.get("imovel_id")),
+            {}
+        )
+
+        resultado.append({
+            "id": pagamento.get("id"),
+            "imovel_id": pagamento.get("imovel_id"),
+            "imovel_nome": imovel.get("nome", "Não identificado"),
+            "descricao": pagamento.get("descricao", ""),
+            "tipo": pagamento.get("tipo", ""),
+            "beneficiario": pagamento.get("beneficiario", ""),
+            "valor": dinheiro(pagamento.get("valor")),
+            "competencia": pagamento.get("competencia", ""),
+            "vencimento": data_iso(pagamento.get("vencimento")),
+            "data_pagamento": data_iso(pagamento.get("data_pagamento")),
+            "status": calcular_status(pagamento)
+        })
+
+    return jsonify({
+        "franquia": {
+            "id": franquia.get("id"),
+            "nome": franquia.get("nome", ""),
+            "cnpj": franquia.get("cnpj", ""),
+            "responsavel": franquia.get("responsavel", "")
+        },
+        "pagamentos": resultado
+    })
 
 def obter_dados_franquia():
 
@@ -1124,15 +1531,9 @@ def obter_dados_franquia():
         "nome": request.form.get("nome", "").strip(),
         "cnpj": request.form.get("cnpj", "").strip(),
         "responsavel": request.form.get("responsavel", "").strip(),
-        "telefone": request.form.get("telefone", "").strip(),
-        "email": request.form.get("email", "").strip(),
-        "endereco": request.form.get("endereco", "").strip(),
-        "cidade": request.form.get("cidade", "").strip(),
-        "estado": request.form.get("estado", "").strip(),
-        "cep": request.form.get("cep", "").strip(),
-        "status": request.form.get("status", "Ativo").strip(),
-        "observacoes": request.form.get("observacoes", "").strip()
+        "status": request.form.get("status", "Ativo").strip()
     }
+
 
 
 # ==========================================
@@ -1165,35 +1566,68 @@ def listar_franquias():
 # ==========================================
 
 @app.route("/franquias/novo", methods=["GET", "POST"])
+
 def nova_franquia():
+
+    imoveis = db.ler_dados("Imoveis")
 
     if request.method == "POST":
 
         dados = obter_dados_franquia()
+        imovel_id = request.form.get("imovel_id", "").strip()
 
         if not dados["nome"]:
             flash("Informe o nome da franquia.", "erro")
 
-            return render_template(
-                "form_franquia.html",
-                franquia=registro_visual(dados)
+        elif not dados["cnpj"]:
+            flash("Informe o CNPJ da franquia.", "erro")
+
+        elif not dados["responsavel"]:
+            flash("Informe o nome do franqueado.", "erro")
+
+        elif not imovel_id or not db.buscar_por_id("Imoveis", imovel_id):
+            flash("Selecione um imóvel válido.", "erro")
+
+        else:
+
+            franquia_id = db.inserir("Franquias", dados)
+
+            db.inserir(
+                "Imovel_Franquia",
+                {
+                    "imovel_id": int(imovel_id),
+                    "franquia_id": franquia_id,
+                    "data_vinculo": date.today().isoformat(),
+                    "status": "Ativo",
+                    "observacoes": ""
+                }
             )
 
-        db.inserir("Franquias", dados)
+            flash(
+                "Franquia cadastrada e vinculada ao imóvel com sucesso!",
+                "sucesso"
+            )
 
-        flash("Franquia cadastrada com sucesso!", "sucesso")
+            return redirect(url_for("listar_franquias"))
 
-        return redirect(url_for("listar_franquias"))
+        return render_template(
+            "form_franquia.html",
+            franquia=registro_visual(dados),
+            imoveis=imoveis
+        )
 
     return render_template(
         "form_franquia.html",
-        franquia=registro_visual({})
+        franquia=registro_visual({}),
+        imoveis=imoveis
     )
+
 
 
 # ==========================================
 # EDITAR FRANQUIA
 # ==========================================
+
 
 @app.route("/franquias/editar/<id>", methods=["GET", "POST"])
 def editar_franquia(id):
@@ -1207,27 +1641,42 @@ def editar_franquia(id):
         if not dados["nome"]:
             flash("Informe o nome da franquia.", "erro")
 
-            dados["id"] = id
+        elif not dados["cnpj"]:
+            flash("Informe o CNPJ da franquia.", "erro")
 
-            return render_template(
-                "form_franquia.html",
-                franquia=registro_visual(dados)
-            )
-
-        if db.atualizar("Franquias", id, dados):
-
-            flash("Franquia atualizada com sucesso!", "sucesso")
+        elif not dados["responsavel"]:
+            flash("Informe o nome do franqueado.", "erro")
 
         else:
 
-            flash("Não foi possível atualizar a franquia.", "erro")
+            if db.atualizar("Franquias", id, dados):
 
-        return redirect(url_for("listar_franquias"))
+                flash(
+                    "Franquia atualizada com sucesso!",
+                    "sucesso"
+                )
+
+            else:
+
+                flash(
+                    "Não foi possível atualizar a franquia.",
+                    "erro"
+                )
+
+            return redirect(url_for("listar_franquias"))
+
+        dados["id"] = id
+
+        return render_template(
+            "form_franquia.html",
+            franquia=registro_visual(dados)
+        )
 
     return render_template(
         "form_franquia.html",
         franquia=registro_visual(franquia)
     )
+
 
 
 # ==========================================

@@ -47,8 +47,7 @@
                     <th>ID</th>
                     <th>Franquia</th>
                     <th>CNPJ</th>
-                    <th>Responsável</th>
-                    <th>Telefone</th>
+                    <th>Franqueado</th>
                     <th>Imóveis vinculados</th>
                     <th>Status</th>
                     <th>Ações</th>
@@ -73,8 +72,6 @@
                     <td>{{ franquia.CNPJ or "-" }}</td>
 
                     <td>{{ franquia.Responsavel or "-" }}</td>
-
-                    <td>{{ franquia.Telefone or "-" }}</td>
 
                     <td>
                         {{ franquia.total_imoveis|default(0) }}

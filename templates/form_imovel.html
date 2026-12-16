@@ -130,6 +130,18 @@
                     placeholder="Nome do proprietário">
             </div>
 
+            <!-- E-MAIL DO PROPRIETÁRIO -->
+            <div class="campo">
+                <label for="email_proprietario">E-mail do proprietário</label>
+
+                <input
+                    type="email"
+                    id="email_proprietario"
+                    name="email_proprietario"
+                    value="{{ imovel.Email_Proprietario if imovel else '' }}"
+                    placeholder="exemplo@email.com">
+            </div>
+
             <!-- STATUS -->
             <div class="campo">
                 <label for="status">Status do imóvel</label>

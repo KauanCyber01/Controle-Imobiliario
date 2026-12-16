@@ -69,6 +69,90 @@
 </div>
 
 
+<!-- ALERTAS DE PRAZO DO FLUXO DE PAGAMENTO -->
+<div class="card">
+
+    <div class="card-cabecalho">
+
+        <div>
+            <h2>Alertas de encaminhamento</h2>
+            <p>
+                Títulos que devem ser enviados ao fluxo de pagamento
+                dois dias úteis antes do vencimento, até às 09h.
+            </p>
+        </div>
+
+    </div>
+
+    {% if alertas_fluxo %}
+
+    <div class="tabela-responsiva">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Título</th>
+                    <th>Imóvel</th>
+                    <th>Vencimento</th>
+                    <th>Prazo para encaminhamento</th>
+                    <th>Situação</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for alerta in alertas_fluxo %}
+
+                <tr>
+
+                    <td>
+                        {{ alerta.descricao }}
+                    </td>
+
+                    <td>
+                        {{ alerta.imovel }}
+                    </td>
+
+                    <td>
+                        {{ alerta.vencimento }}
+                    </td>
+
+                    <td>
+                        {{ alerta.prazo }}
+                    </td>
+
+                    <td>
+                        {{ alerta.situacao }}
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <div class="estado-vazio">
+
+        <h3>Nenhum alerta no momento</h3>
+
+        <p>
+            Não existem títulos pendentes de encaminhamento.
+        </p>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+
 <!-- IMÓVEIS CADASTRADOS -->
 <div class="card">
 

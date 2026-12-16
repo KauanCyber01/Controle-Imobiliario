@@ -1,0 +1,210 @@
+
+{% extends "base.html" %}
+
+{% block titulo %}
+    Solicitar Boleto ou Recibo | Controle Imobiliário
+{% endblock %}
+
+{% block conteudo %}
+
+<div class="titulo-pagina">
+
+    <div>
+        <h1>Solicitar Boleto ou Recibo</h1>
+
+        <p>
+            Envie solicitações aos proprietários dos imóveis cadastrados.
+        </p>
+    </div>
+
+</div>
+
+
+<!-- DESTINATÁRIOS -->
+
+<div class="card">
+
+    <div class="card-cabecalho">
+
+        <div>
+            <h2>Selecionar proprietários</h2>
+
+            <p>
+                Selecione os imóveis cujos proprietários receberão a solicitação.
+            </p>
+        </div>
+
+        <span>{{ destinatarios|length }} destinatários</span>
+
+    </div>
+
+
+    {% if destinatarios %}
+
+    <div class="tabela-responsiva">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Selecionar</th>
+                    <th>Imóvel</th>
+                    <th>Proprietário</th>
+                    <th>E-mail</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for destinatario in destinatarios %}
+
+                <tr>
+
+                    <td>
+                        <input
+                            type="checkbox"
+                            name="destinatarios"
+                            value="{{ destinatario.id }}"
+                            form="form-solicitacao">
+                    </td>
+
+                    <td>{{ destinatario.nome }}</td>
+
+                    <td>{{ destinatario.proprietario or "-" }}</td>
+
+                    <td>{{ destinatario.email }}</td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+    <div class="estado-vazio">
+
+        <h3>Nenhum e-mail cadastrado</h3>
+
+        <p>
+            Cadastre o e-mail do proprietário no formulário do imóvel
+            para disponibilizá-lo nesta página.
+        </p>
+
+    </div>
+
+    {% endif %}
+
+</div>
+
+
+<!-- FORMULÁRIO DA SOLICITAÇÃO -->
+
+<div class="card">
+
+    <div class="card-cabecalho">
+
+        <div>
+            <h2>Formalização do e-mail</h2>
+
+            <p>
+                Escolha o tipo de solicitação e personalize a mensagem.
+            </p>
+        </div>
+
+    </div>
+
+
+    <form
+    id="form-solicitacao"
+    method="POST"
+    action="{{ url_for('solicitar_boleto_recibo') }}">
+
+        <div class="formulario-grid">
+
+            <div class="campo">
+
+                <label for="tipo_solicitacao">
+                    Tipo de solicitação
+                </label>
+
+                <select
+                    id="tipo_solicitacao"
+                    name="tipo_solicitacao"
+                    required>
+
+                    <option value="boleto">
+                        Solicitar boleto
+                    </option>
+
+                    <option value="recibo">
+                        Solicitar recibo
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="campo campo-largo">
+
+                <label for="assunto">
+                    Assunto do e-mail
+                </label>
+
+                <input
+                    type="text"
+                    id="assunto"
+                    name="assunto"
+                    value="Solicitação de boleto"
+                    placeholder="Digite o assunto do e-mail"
+                    required>
+
+            </div>
+
+
+            <div class="campo campo-largo">
+
+                <label for="mensagem">
+                    Mensagem personalizada
+                </label>
+
+                <textarea
+                    id="mensagem"
+                    name="mensagem"
+                    rows="9"
+                    placeholder="Escreva aqui a formalização do e-mail..."
+                    required>Prezados, bom dia!
+
+Gostaríamos de solicitar o envio do boleto referente ao imóvel.
+
+Agradecemos desde já pela atenção e aguardamos o retorno.
+
+Atenciosamente,
+Equipe de Gestão Imobiliária</textarea>
+
+            </div>
+
+        </div>
+
+            <p class="texto-secundario">
+                Modo de teste: nenhuma mensagem será enviada de verdade.
+            </p>
+
+        <div class="acoes-formulario">
+
+    <button type="submit" class="btn btn-primario">
+        Preparar solicitações
+    </button>
+
+</div>
+
+    </form>
+
+</div>
+
+{% endblock %}

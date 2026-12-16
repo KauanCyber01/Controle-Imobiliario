@@ -54,21 +54,154 @@ Mapa de Imóveis
 
 </div>
 
+
+<!-- PAINEL FINANCEIRO DA FRANQUIA -->
+
+<div
+    id="dashboard-franquia"
+    class="card"
+    style="display: none; margin-top: 20px;"
+>
+
+    <div class="titulo-pagina">
+
+        <div>
+            <h2 id="dashboard-franquia-nome">
+                Histórico financeiro
+            </h2>
+
+            <p id="dashboard-franquia-cnpj"></p>
+            <p id="dashboard-franquia-responsavel"></p>
+        </div>
+
+        <button
+            type="button"
+            class="botao"
+            onclick="fecharDashboardFranquia()"
+        >
+            Fechar
+        </button>
+
+    </div>
+
+    <hr>
+
+    <!-- FILTROS -->
+
+    <div class="filtros">
+
+        <div>
+            <label for="filtro-franquia-imovel">
+                Imóvel
+            </label>
+
+            <select id="filtro-franquia-imovel">
+                <option value="">Todos os imóveis</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="filtro-franquia-competencia">
+                Competência
+            </label>
+
+            <input
+                type="month"
+                id="filtro-franquia-competencia"
+            >
+        </div>
+
+        <button
+            type="button"
+            class="botao"
+            onclick="carregarPagamentosFranquia()"
+        >
+            Filtrar
+        </button>
+
+    </div>
+
+    <hr>
+
+    <!-- RESUMO -->
+
+    <div class="resumo-franquia">
+
+        <div>
+            <strong>Total de pagamentos:</strong>
+            <span id="total-pagamentos-franquia">R$ 0,00</span>
+        </div>
+
+        <div>
+            <strong>Quantidade:</strong>
+            <span id="quantidade-pagamentos-franquia">0</span>
+        </div>
+
+    </div>
+
+    <hr>
+
+    <!-- HISTÓRICO -->
+
+    <h3>Histórico de pagamentos</h3>
+
+    <div style="overflow-x: auto;">
+
+        <table class="tabela">
+
+            <thead>
+                <tr>
+                    <th>Imóvel</th>
+                    <th>Descrição</th>
+                    <th>Competência</th>
+                    <th>Vencimento</th>
+                    <th>Pagamento</th>
+                    <th>Valor</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody id="tabela-pagamentos-franquia">
+
+                <tr>
+                    <td colspan="7">
+                        Selecione uma franquia no mapa.
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
 {% endblock %}
 
 {% block scripts %}
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
+
 <script id="dados-mapa" type="application/json">
     {{ pontos|tojson }}
+</script>
+
+<script id="dados-franquias" type="application/json">
+    {{ franquias_pontos|default([])|tojson }}
 </script>
 
 <script>
     window.imoveisMapa = JSON.parse(
         document.getElementById("dados-mapa").textContent
     );
+
+    window.franquiasMapa = JSON.parse(
+        document.getElementById("dados-franquias").textContent
+    );
 </script>
+
 
 <script src="{{ url_for('static', filename='js/mapa.js') }}"></script>
 

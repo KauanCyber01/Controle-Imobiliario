@@ -33,6 +33,7 @@ ABAS = {
         "Latitude",
         "Longitude",
         "Proprietario",
+        "Email_Proprietario",
         "Status",
         "Observacoes",
         "Descricao",
